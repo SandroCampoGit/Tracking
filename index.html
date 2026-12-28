@@ -123,6 +123,10 @@
   .hist-card-right{text-align:right}
   .hist-vol{font-size:14px;font-weight:500;color:var(--text)}
   .hist-sets{font-size:11px;color:var(--text-3);margin-top:1px}
+  .hist-item{margin-bottom:8px}
+  .hist-item summary{list-style:none;cursor:pointer;margin-bottom:0}
+  .hist-item summary::-webkit-details-marker{display:none}
+  .hist-detail{padding:4px 14px}
   .empty{text-align:center;color:var(--text-3);font-size:14px;margin-top:60px;line-height:2}
 
   .export-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-top:16px}
@@ -250,6 +254,22 @@ const TRAIN_DAYS=['push','pull','legs','cbs'];
 const OLD_DAYS={arms:{label:'Bicep + Triceps + Abs'}};
 
 const KEY='pp_tracker_v5';
+const OLD_KEYS=['pp_tracker_v4','pp_tracker_v3','pp_tracker_v2','pp_tracker_v1','pp_tracker'];
+
+/* Names for exercises that are no longer on the plan, so old sessions stay readable. */
+const OLD_NAMES={incline_bench:'Incline bench press',flat_db_press:'Flat dumbbell press',cable_chest_fly:'Cable chest fly',pec_dec:'Machine pec dec',seated_db_press:'Seated DB shoulder press',lateral:'Lateral raise',skull_crushers:'Skull crushers',squat:'Squat',glute:'Nautilus glute drive',hack:'Hack squat',leg_ext:'Leg extensions',ham_curl:'Hamstring leg machine',lunge:'Walking lunge',hammer:'Hammer curls',side_crunch:'Side to side crunches'};
+
+/* Substitute options offered for each exercise. "Other" accepts any name. */
+const ALTS={
+  incline_db:['Incline machine press','Incline Smith press'],flat_machine:['Flat dumbbell press','Barbell bench press'],double_fly:['Pec deck fly','Dumbbell fly'],pec_deck:['Cable chest fly','Dumbbell fly'],
+  cable_lateral:['Dumbbell lateral raise'],lat_machine:['Dumbbell lateral raise'],behind_back:['Dumbbell lateral raise'],rev_fly:['Reverse pec deck'],face_pull:['Band face pulls'],
+  sh_press:['Seated dumbbell shoulder press'],oh_tri:['Dumbbell overhead extension'],skull:['Triceps pushdown'],dips:['Assisted dips','Close grip bench press'],
+  lat_pulldown:['Assisted pull up','Single arm cable pulldown'],tbar:['Chest supported row','Barbell row'],pullup:['Assisted pull up','Lat pull down (close grip)'],seated_cable_row:['Machine row','Dumbbell row'],
+  straight_arm:['Dumbbell pullover'],shrug:['Cable shrugs'],bayesian:['Incline dumbbell curl'],preacher:['EZ bar curl'],
+  drop_jump:['Box jumps','Pogo hops'],sl_bound:['Alternating bounds','Single leg hops'],power_clean:['Hang clean','Trap bar jump'],back_squat:['Hack squat','Leg press'],rdl:['Dumbbell Romanian deadlift','Hamstring leg machine'],
+  bulgarian:['Split squat','Reverse lunge'],step_up:['Walking lunge','Single leg press'],calf:['Seated calf raises','Leg press calf raises'],
+  hanging_knee:['Lying leg raises'],cable_crunch:['Machine crunch','Decline weighted crunch'],v_up:['Tuck ups'],woodchop:['Russian twists'],rollout:['Body saw','Stability ball rollout'],plank:['Dead bug']
+};
 let currentDay='push';
 let state={push:{},pull:{},legs:{},cbs:{},history:[],refs:{}};
 
@@ -257,7 +277,45 @@ let state={push:{},pull:{},legs:{},cbs:{},history:[],refs:{}};
 function exercisesFor(day){
   let list=DAYS[day].exercises.slice();
   if(day==='cbs') list=list.concat(SH);
-  return list;
+  return list.map(ex=>applySub(day,ex));
+}
+function applySub(day,ex){
+  const s=state.subs&&state.subs[day]&&state.subs[day][ex.id];
+  if(!s) return ex;
+  if(!state[day][s.id]) state[day][s.id]={sets:mkSets(ex.sets),note:''};
+  return {id:s.id,name:s.name,sets:ex.sets,ref:'-',opt:ex.opt,slot:ex.id,cue:'Substitute for '+ex.name+'.'};
+}
+function esc(v){ return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function allPlanned(){ return TRAIN_DAYS.reduce((a,d)=>a.concat(DAYS[d].exercises),SH); }
+function exName(id,d){
+  if(d&&d.name) return d.name;
+  const found=allPlanned().find(e=>e.id===id);
+  return found?found.name:(OLD_NAMES[id]||id.replace(/^sub_/,'').replace(/_/g,' '));
+}
+function setSub(slot,name){
+  name=String(name||'').trim();
+  if(!name) return;
+  const id='sub_'+name.toLowerCase().replace(/[^a-z0-9]+/g,'_');
+  if(exercisesFor(currentDay).some(e=>e.id===id)){ showToast('Already on this day'); return; }
+  if(!state.subs[currentDay]) state.subs[currentDay]={};
+  state.subs[currentDay][slot]={id,name};
+  saveState();
+  render();
+  toggleEx(id);
+}
+function customSub(slot){ setSub(slot,prompt('Name of the substitute exercise')); }
+function undoSub(slot){
+  delete state.subs[currentDay][slot];
+  saveState();
+  render();
+  toggleEx(slot);
+}
+function subPanel(ex){
+  const slot=ex.slot||ex.id;
+  const opts=(ALTS[slot]||[]).filter(n=>n!==ex.name);
+  return opts.map(n=>`<button class="action-btn" onclick="setSub('${slot}','${n.replace(/'/g,"\\'")}')">${n}</button>`).join('')
+    +`<button class="action-btn" onclick="customSub('${slot}')">Other</button>`
+    +(ex.slot?`<button class="action-btn blue" onclick="undoSub('${slot}')">Back to original</button>`:'');
 }
 function getRef(ex){ return (state.refs&&state.refs[ex.id]!==undefined)?state.refs[ex.id]:ex.ref; }
 function refLabel(ex){ const r=getRef(ex); return r==='-'?'No reference yet':'Ref '+r+' KG'; }
@@ -274,6 +332,23 @@ function loadState(){
   });
   if(!state.history) state.history=[];
   if(!state.refs) state.refs={};
+  if(!state.subs) state.subs={};
+  importOldHistory();
+}
+/* Bring sessions saved by earlier versions of the tracker into History. Runs once. */
+function importOldHistory(){
+  if(state.imported) return;
+  const sig=h=>h.date+'|'+h.day+'|'+Object.keys(h.exercises||{}).map(k=>k+':'+(h.exercises[k].sets||[]).map(s=>s.kg+'x'+s.reps).join(',')).sort().join(';');
+  const seen=new Set(state.history.map(sig));
+  OLD_KEYS.forEach(key=>{
+    try{
+      const old=JSON.parse(localStorage.getItem(key)||'null');
+      ((old&&old.history)||[]).forEach(h=>{ if(!seen.has(sig(h))){ seen.add(sig(h)); state.history.push(h); } });
+    }catch(e){}
+  });
+  state.history.sort((a,b)=>new Date(a.date)-new Date(b.date));
+  state.imported=true;
+  saveState();
 }
 function saveState(){ try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(e){} }
 function mkSets(n){ return Array.from({length:n},()=>({kg:'',reps:'',done:false})); }
@@ -336,7 +411,7 @@ function render(){
     html+=`<div class="ex-card" id="card-${ex.id}">
       <div class="ex-header" onclick="toggleEx('${ex.id}')">
         <div class="ex-left">
-          <span class="ex-name">${ex.name}${ex.rec?'<span class="tag tag-rec">Rec</span>':''}${ex.opt?'<span class="tag tag-rec">Optional</span>':''}</span>
+          <span class="ex-name">${esc(ex.name)}${ex.rec?'<span class="tag tag-rec">Rec</span>':''}${ex.opt?'<span class="tag tag-rec">Optional</span>':''}</span>
           <span class="ex-ref">${refLabel(ex)} · ${d.sets.length} sets</span>
         </div>
         <div class="ex-right">
@@ -345,7 +420,7 @@ function render(){
         </div>
       </div>
       <div class="ex-body" id="body-${ex.id}">
-        ${ex.cue?`<div class="cue">${ex.cue}</div>`:''}
+        ${ex.cue?`<div class="cue">${esc(ex.cue)}</div>`:''}
         ${lastSession?`<div class="last-hint"><strong>Last:</strong> ${lastSession.date} - ${lastSession.sets.map(s=>`${s.kg}kg×${s.reps}`).join(', ')}</div>`:'<div style="height:10px"></div>'}
         <div class="set-grid-head">
           <span>#</span><span>kg</span><span>Reps</span><span>Done</span>
@@ -362,7 +437,9 @@ function render(){
           <button class="action-btn blue" onclick="addSet('${ex.id}')">+ Set</button>
           <button class="action-btn" onclick="toggleHist('${ex.id}')">History</button>
           <button class="action-btn" onclick="updateRef('${ex.id}')">Update ref</button>
+          <button class="action-btn" onclick="toggleSub('${ex.id}')">Substitute</button>
         </div>
+        <div class="row-actions" id="sub-${ex.id}" style="display:none">${subPanel(ex)}</div>
         <div class="hist-panel" id="hist-${ex.id}">${buildHistPanel(ex.id)}</div>
         <textarea class="note-input" rows="2" placeholder="Form notes..." onchange="updateNote('${ex.id}',this.value)">${d.note}</textarea>
       </div>
@@ -448,6 +525,7 @@ function updateRef(exId){
   render();
 }
 
+function toggleSub(exId){ const p=document.getElementById('sub-'+exId); p.style.display=p.style.display==='none'?'flex':'none'; }
 function updateNote(exId,val){ state[currentDay][exId].note=val; saveState(); }
 function toggleHist(exId){ document.getElementById('hist-'+exId).classList.toggle('open'); }
 
@@ -493,12 +571,22 @@ function saveSession(){
   const exState=state[currentDay];
   const date=new Date().toLocaleDateString('en-ZA',{day:'2-digit',month:'short',year:'numeric'});
   const entry={date,day:currentDay,exercises:{}};
-  exercises.forEach(ex=>{ entry.exercises[ex.id]=JSON.parse(JSON.stringify(exState[ex.id])); });
+  const listed=exercises.map(ex=>ex.id);
+  const hidden=Object.keys(exState).filter(id=>!listed.includes(id)&&exState[id].sets.some(s=>s.kg&&s.reps));
+  const swapped=Object.values(state.subs[currentDay]||{});
+  listed.concat(hidden).forEach(id=>{
+    const sw=swapped.find(x=>x.id===id);
+    const planned=allPlanned().find(e=>e.id===id);
+    entry.exercises[id]=Object.assign(JSON.parse(JSON.stringify(exState[id])),{name:sw?sw.name:(planned?planned.name:exName(id))});
+  });
   const bwInput=document.getElementById('bw-input');
   entry.bodyweight=bwInput?bwInput.value:'';
   state.history.push(entry);
   exercises.forEach(ex=>{ exState[ex.id]={sets:mkSets(ex.sets),note:''}; });
+  hidden.forEach(id=>{ delete exState[id]; });
+  delete state.subs[currentDay];
   saveState();
+  loadState();
   showToast('Session saved');
   render();
 }
@@ -506,6 +594,7 @@ function saveSession(){
 function clearHistory(){
   if(!confirm('Clear all saved sessions and logged sets? Reference weights are kept.')) return;
   state.history=[];
+  state.subs={};
   TRAIN_DAYS.forEach(day=>{
     exercisesFor(day).forEach(ex=>{ state[day][ex.id]={sets:mkSets(ex.sets),note:''}; });
   });
@@ -533,13 +622,18 @@ function renderHistory(c){
   }
 
   state.history.slice().reverse().forEach(h=>{
-    const dayData=DAYS[h.day]||OLD_DAYS[h.day];
-    if(!dayData) return;
+    const dayData=DAYS[h.day]||OLD_DAYS[h.day]||{label:esc(h.day||'Session')};
     let vol=0,sets=0;
     Object.keys(h.exercises||{}).forEach(id=>{
       (h.exercises[id].sets||[]).forEach(s=>{ if(s.kg&&s.reps){vol+=parseNum(s.kg)*parseNum(s.reps);sets++;} });
     });
-    html+=`<div class="hist-card">
+    const detail=Object.keys(h.exercises||{}).map(id=>{
+      const d=h.exercises[id];
+      const valid=(d.sets||[]).filter(s=>s.kg&&s.reps);
+      if(!valid.length&&!d.note) return '';
+      return `<div class="hist-entry"><strong>${esc(exName(id,d))}</strong><br>${valid.map(s=>esc(s.kg+'kg×'+s.reps)).join(', ')}${d.note?'<br><em>'+esc(d.note)+'</em>':''}</div>`;
+    }).join('')||'<div class="hist-entry">No sets logged.</div>';
+    html+=`<details class="hist-item"><summary class="hist-card">
       <div class="hist-card-left">
         <span class="hist-card-date">${h.date}</span>
         <span class="tag tag-${h.day}">${dayData.label}</span>
@@ -547,9 +641,9 @@ function renderHistory(c){
       </div>
       <div class="hist-card-right">
         <div class="hist-vol">${Math.round(vol).toLocaleString()} kg</div>
-        <div class="hist-sets">${sets} sets</div>
+        <div class="hist-sets">${sets} sets ⌄</div>
       </div>
-    </div>`;
+    </summary><div class="hist-detail">${detail}</div></details>`;
   });
 
   c.innerHTML=html;
