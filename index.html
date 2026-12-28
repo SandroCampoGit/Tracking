@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="PP Tracker"/>
 <meta name="theme-color" content="#111111"/>
 <link rel="manifest" href="manifest.json"/>
-<title>5 Day Split Tracker</title>
+<title>Training Tracker</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   :root{
@@ -156,13 +156,12 @@
 <body>
 
 <div class="nav">
-  <div class="nav-title">5 Day Split Tracker</div>
+  <div class="nav-title">Training Tracker</div>
   <div class="tabs">
     <button class="tab active" onclick="switchDay('push')" id="tab-push">Push</button>
     <button class="tab" onclick="switchDay('pull')" id="tab-pull">Pull</button>
     <button class="tab" onclick="switchDay('legs')" id="tab-legs">Legs</button>
     <button class="tab" onclick="switchDay('cbs')" id="tab-cbs">CBS</button>
-    <button class="tab" onclick="switchDay('arms')" id="tab-arms">Arms</button>
     <button class="tab" onclick="switchDay('plan')" id="tab-plan">Plan</button>
     <button class="tab" onclick="switchDay('history')" id="tab-history">History</button>
   </div>
@@ -197,7 +196,7 @@ const DAYS = {
       {id:'pec_deck',      name:'Pec deck',                     sets:3, ref:'29', cue:'Full reps to failure for the squeeze, then partial reps in the stretch position.'},
       {id:'sh_press',      name:'Shoulder press machine',       sets:3, ref:'18', cue:'Top half range of motion. Chest pressing already loads the front delts, so keep this to 3 sets.'},
       {id:'oh_tri',        name:'OH cable triceps',             sets:3, ref:'36', cue:'Take sets close to failure with a controlled stretch.'},
-      {id:'skull',         name:'Skull crushers',               sets:3, ref:'-', opt:true, cue:'Optional: add if time allows, or if Arms day is missed this week.'},
+      {id:'skull',         name:'Skull crushers',               sets:3, ref:'-', opt:true, cue:'Optional: add if time allows.'},
     ]
   },
   pull: {
@@ -211,19 +210,26 @@ const DAYS = {
       {id:'rev_fly',         name:'Bent over reverse fly',  sets:3, ref:'7,5'},
       {id:'shrug',           name:'Dumbbell shrugs',        sets:3, ref:'30'},
       {id:'bayesian',        name:'Bayesian cable curl',    sets:3, ref:'36', cue:'Take sets close to failure and progress the load over time.'},
-      {id:'preacher',        name:'Preacher curls',         sets:3, ref:'25', opt:true, cue:'Optional: add if time allows, or if Arms day is missed this week.'},
+      {id:'preacher',        name:'Preacher curls',         sets:3, ref:'25', opt:true, cue:'Optional: add if time allows.'},
     ]
   },
   legs: {
-    label:'Legs + Abs', muscles:'Quads · Hamstrings · Calves · Abs', target:60,
+    label:'Legs + Abs', muscles:'Jumps · Heavy legs · Abs', target:75,
     exercises:[
-      {id:'hack',          name:'Hack squat',                sets:4, ref:'130'},
-      {id:'rdl',           name:'Romanian deadlift',         sets:3, ref:'60'},
-      {id:'leg_ext',       name:'Leg extensions',            sets:3, ref:'-'},
-      {id:'ham_curl',      name:'Hamstring leg machine',     sets:3, ref:'-'},
-      {id:'calf',          name:'Standing calf raises',      sets:4, ref:'64'},
-      {id:'cable_crunch',  name:'Cable crunch',              sets:3, ref:'55'},
-      {id:'lunge',         name:'Walking lunge',             sets:3, ref:'40', opt:true, cue:'Optional: add only if the session is running under 60 minutes.'},
+      {id:'drop_jump',     name:'Drop jumps',                sets:3, ref:'0', cue:'3 sets of 4 to 5 reps, 2 to 3 minutes rest. Start on a low box. Jump as soon as you land. High tendon load: stop if form drops. Enter 0 for kg.'},
+      {id:'sl_bound',      name:'Single leg bounds',         sets:4, ref:'0', cue:'4 sets of 4 to 5 bounds per leg. Aim for distance with short ground contact. Enter 0 for kg.'},
+      {id:'power_clean',   name:'Power clean',               sets:3, ref:'-', cue:'3 sets of 3 to 5 reps. Technique before load. Practise the first pull only if the full lift is not yet comfortable.'},
+      {id:'back_squat',    name:'Back squat',                sets:3, ref:'-', cue:'3 sets of 4 to 6 reps. Build towards 80% of your one rep max over several weeks.'},
+      {id:'rdl',           name:'Romanian deadlift',         sets:3, ref:'60', cue:'3 sets of 4 to 6 reps. Controlled lowering, explosive on the way up.'},
+      {id:'bulgarian',     name:'Bulgarian split squat',     sets:3, ref:'-', cue:'3 sets of 4 to 6 reps per leg. Full range with control.'},
+      {id:'step_up',       name:'Single leg step-up',        sets:3, ref:'-', cue:'3 sets of 4 to 6 reps per leg. Box height for about 90 degrees at the knee. Keep the knee straight over the foot.'},
+      {id:'calf',          name:'Heavy calf raises',         sets:4, ref:'64', cue:'4 sets of 6 reps per leg. 3 seconds down, 1 second pause, explosive up.'},
+      {id:'hanging_knee',  name:'Hanging knee raises',       sets:2, ref:'0', cue:'Control the swing. Curl your pelvis up. Enter 0 for kg.'},
+      {id:'cable_crunch',  name:'Weighted ab crunch',        sets:2, ref:'55', cue:'Slow reps. Keep tension on your abs.'},
+      {id:'v_up',          name:'V-ups',                     sets:2, ref:'0', cue:'Reach with control. Avoid using momentum. Enter 0 for kg.'},
+      {id:'woodchop',      name:'Woodchoppers',              sets:2, ref:'-', cue:'Rotate through your torso. Control the return. Both sides.'},
+      {id:'rollout',       name:'Ab rollouts',               sets:2, ref:'0', cue:'Brace hard. Only extend as far as you can control. Enter 0 for kg.'},
+      {id:'plank',         name:'Plank',                     sets:2, ref:'0', cue:'Finisher. Enter 0 for kg and the seconds held under Reps.'},
     ]
   },
   cbs: {
@@ -237,38 +243,20 @@ const DAYS = {
       {id:'pullup',        name:'Pull up',                      sets:3, ref:'5'},
       {id:'seated_cable_row',name:'Seated cable row',           sets:3, ref:'59'},
     ]
-  },
-  arms: {
-    label:'Bicep + Triceps + Abs', muscles:'Biceps · Triceps · Abs', target:0,
-    exercises:[
-      {id:'preacher',      name:'Preacher curls',             sets:4, ref:'25', cue:'Take sets close to failure and progress the load over time.'},
-      {id:'bayesian',      name:'Bayesian cable curl',        sets:4, ref:'36'},
-      {id:'hammer',        name:'Hammer curls',               sets:3, ref:'-', rec:true, cue:'Recommended: brachioradialis and arm thickness.'},
-      {id:'oh_tri',        name:'OH cable triceps',           sets:3, ref:'36'},
-      {id:'skull',         name:'Skull crushers',             sets:3, ref:'-'},
-      {id:'dips',          name:'Weighted dips',              sets:3, ref:'5', cue:'Biases the medial and lateral heads of the triceps.'},
-      {id:'cable_crunch',  name:'Cable crunch',               sets:3, ref:'55'},
-      {id:'hanging_knee',  name:'Hanging knee raises',        sets:3, ref:'0'},
-      {id:'side_crunch',   name:'Side to side crunches',      sets:3, ref:'15'},
-    ]
   }
 };
-const TRAIN_DAYS=['push','pull','legs','cbs','arms'];
+const TRAIN_DAYS=['push','pull','legs','cbs'];
+/* Removed days, kept so that old sessions still show in History. */
+const OLD_DAYS={arms:{label:'Bicep + Triceps + Abs'}};
 
 const KEY='pp_tracker_v5';
 let currentDay='push';
-let state={push:{},pull:{},legs:{},cbs:{},arms:{},history:[],swap:false,refs:{}};
+let state={push:{},pull:{},legs:{},cbs:{},history:[],refs:{}};
 
-/* Exercises shown today. Shoulders sit on CBS unless the time limited swap is on. */
+/* Shoulders always sit on the CBS day. */
 function exercisesFor(day){
   let list=DAYS[day].exercises.slice();
-  if(day==='cbs' && !state.swap) list=list.concat(SH);
-  if(day==='arms' && state.swap) list=list.concat(SH);
-  return list;
-}
-function allEx(day){
-  let list=DAYS[day].exercises.slice();
-  if(day==='cbs'||day==='arms') list=list.concat(SH);
+  if(day==='cbs') list=list.concat(SH);
   return list;
 }
 function getRef(ex){ return (state.refs&&state.refs[ex.id]!==undefined)?state.refs[ex.id]:ex.ref; }
@@ -278,13 +266,14 @@ function loadState(){
   try{ const d=localStorage.getItem(KEY); if(d) state=Object.assign(state,JSON.parse(d)); }catch(e){}
   TRAIN_DAYS.forEach(day=>{
     if(!state[day]) state[day]={};
-    allEx(day).forEach(ex=>{
-      if(!state[day][ex.id]) state[day][ex.id]={sets:mkSets(ex.sets),note:''};
+    exercisesFor(day).forEach(ex=>{
+      const d=state[day][ex.id];
+      /* Create missing entries. Refresh untouched ones so new set counts apply. */
+      if(!d||(!d.note&&d.sets.every(s=>!s.kg&&!s.reps))) state[day][ex.id]={sets:mkSets(ex.sets),note:''};
     });
   });
   if(!state.history) state.history=[];
   if(!state.refs) state.refs={};
-  if(typeof state.swap!=='boolean') state.swap=false;
 }
 function saveState(){ try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(e){} }
 function mkSets(n){ return Array.from({length:n},()=>({kg:'',reps:'',done:false})); }
@@ -292,15 +281,9 @@ function parseNum(v){ return parseFloat(String(v).replace(',','.')); }
 
 function switchDay(day){
   currentDay=day;
-  ['push','pull','legs','cbs','arms','plan','history'].forEach(d=>{
+  ['push','pull','legs','cbs','plan','history'].forEach(d=>{
     document.getElementById('tab-'+d).classList.toggle('active',d===day);
   });
-  render();
-}
-
-function toggleSwap(){
-  state.swap=!state.swap;
-  saveState();
   render();
 }
 
@@ -325,8 +308,7 @@ function render(){
   const timeLbl=dayData.target?('~'+est+' / '+dayData.target+' min'):('~'+est+' min');
 
   let muscles=dayData.muscles;
-  if(currentDay==='cbs' && !state.swap) muscles+=' · Shoulders';
-  if(currentDay==='arms' && state.swap) muscles+=' · Shoulders';
+  if(currentDay==='cbs') muscles+=' · Shoulders';
 
   let html=`
     <div class="day-header">
@@ -342,14 +324,6 @@ function render(){
       <div class="stat"><div class="stat-val">${timeLbl}</div><div class="stat-lbl">Est. time</div></div>
     </div>
   `;
-
-  if(currentDay==='cbs'||currentDay==='arms'){
-    html+=`
-      <div class="swap-box">
-        <div class="swap-text"><strong>Time limited CBS week</strong><br>${state.swap?'Shoulders are on the Arms day this week.':'Shoulders are on the CBS day this week.'}</div>
-        <button class="swap-btn${state.swap?' on':''}" onclick="toggleSwap()">${state.swap?'Shoulders on Arms':'Shoulders on CBS'}</button>
-      </div>`;
-  }
 
   html+=`<div class="muscle-label">${muscles}</div>`;
 
@@ -533,7 +507,7 @@ function clearHistory(){
   if(!confirm('Clear all saved sessions and logged sets? Reference weights are kept.')) return;
   state.history=[];
   TRAIN_DAYS.forEach(day=>{
-    allEx(day).forEach(ex=>{ state[day][ex.id]={sets:mkSets(ex.sets),note:''}; });
+    exercisesFor(day).forEach(ex=>{ state[day][ex.id]={sets:mkSets(ex.sets),note:''}; });
   });
   saveState();
   showToast('History cleared');
@@ -559,7 +533,7 @@ function renderHistory(c){
   }
 
   state.history.slice().reverse().forEach(h=>{
-    const dayData=DAYS[h.day];
+    const dayData=DAYS[h.day]||OLD_DAYS[h.day];
     if(!dayData) return;
     let vol=0,sets=0;
     Object.keys(h.exercises||{}).forEach(id=>{
@@ -590,22 +564,13 @@ function recList(items){
 }
 
 function renderPlan(c){
-  const weekA=[
-    ['Mon', '<span class="week-muted">Office day + soccer (evening)</span>'],
-    ['Tue', t('push','Push')],
-    ['Wed', t('legs','Legs + Abs')],
-    ['Thu', t('pull','Pull')+' <span class="week-muted">+ Wattbike (evening)</span>'],
-    ['Fri', t('cbs','CBS')],
-    ['Sat', '<span class="week-muted">Cycle</span>'],
-    ['Sun', t('arms','Arms')],
-  ];
-  const weekB=[
+  const week=[
     ['Mon', t('push','Push')],
-    ['Tue', t('legs','Legs + Abs')],
-    ['Wed', t('pull','Pull')+' <span class="week-muted">+ Wattbike</span>'],
-    ['Thu', '<span class="week-muted">Office day</span>'],
+    ['Tue', t('pull','Pull')],
+    ['Wed', t('legs','Legs + Abs')],
+    ['Thu', '<span class="week-muted">Wattbike or bike</span>'],
     ['Fri', t('cbs','CBS')],
-    ['Sat', t('arms','Arms')+' <span class="week-muted">(+ shoulders if CBS was time limited)</span>'],
+    ['Sat', '<span class="week-muted">Rest or parkrun</span>'],
     ['Sun', '<span class="week-muted">Big cycle</span>'],
   ];
   const videos=[
@@ -614,43 +579,19 @@ function renderPlan(c){
     '<strong>Chest:</strong> the deep stretch drives growth. Pause at the bottom, stop just short of lockout and keep dumbbells moderate rather than ultra heavy.',
     '<strong>Incline angle depends on the sternum.</strong> Place a phone on the sternum while lying flat. A level phone means 1 to 2 notches of incline. A phone angled down means 30 to 45 degrees.',
     '<strong>Lever chest press machines</strong> load the lockout most. Use a pad behind the back and shorten the top of the movement.',
-    '<strong>Arms:</strong> pick a curl and a triceps extension, train close to failure and progress the load over a long period. A hammer or reverse curl covers the brachioradialis.',
+    '<strong>Biceps and triceps:</strong> pick a curl and a triceps extension, train close to failure and progress the load over a long period. A hammer or reverse curl covers the brachioradialis.',
     '<strong>Exercise order matters.</strong> The first sets of a session receive the most energy, so place the priority muscles early.',
   ];
-  const safety=[
-    '<strong>Chest:</strong> Push covers incline press, flat machine, double cable fly and pec deck.',
-    '<strong>Side delts:</strong> Push covers cable lateral raise and lateral raise machine.',
-    '<strong>Back:</strong> Pull covers pull downs, rows, pull ups and straight arm pull downs.',
-    '<strong>Biceps:</strong> Bayesian curl is on Pull with Preacher curls as an optional addition.',
-    '<strong>Triceps:</strong> OH cable triceps is on Push with Skull crushers as an optional addition.',
-  ];
   const recs=[
-    '<strong>Double progression.</strong> Work within a rep range such as 8 to 12 on compound lifts. When every set reaches the top of the range, increase the weight by the smallest step and use Update ref.',
-    '<strong>Rest times:</strong> about 2 minutes on compound lifts and 60 to 90 seconds on isolation work keeps Push, Pull and Legs near 60 minutes.',
-    '<strong>Pull on Thursday evening then CBS on Friday morning</strong> leaves roughly 9 hours of back recovery. In that week reduce Friday back work by one set on Lat pull down and Pull up, or move Arms to Friday.',
-    '<strong>Wattbike after lifting, not before.</strong> Keep it easy (zone 2) on Pull days so that leg freshness is protected for the weekend ride.',
-    '<strong>Straight arm pulldown, Face pulls and Hammer curls</strong> are recommended additions marked Rec. Walking lunge is optional on Legs.',
+    '<strong>Double progression.</strong> Work within a rep range such as 8 to 12 on upper body compound lifts. When every set reaches the top of the range, increase the weight by the smallest step and use Update ref.',
+    '<strong>Rest times:</strong> 2 to 3 minutes on jumps and heavy leg lifts, 60 to 90 seconds on isolation work.',
+    '<strong>Drop jumps and bounds come first</strong> while you are fresh. Start with low height and low effort for the first weeks.',
+    '<strong>Keep Thursday easy</strong> (zone 2) because it follows Legs day.',
   ];
   let html=`
     <div class="plan-card">
-      <div class="plan-title">Week A: office on Monday</div>
-      ${weekRows(weekA)}
-    </div>
-    <div class="plan-card">
-      <div class="plan-title">Week B: Monday free</div>
-      ${weekRows(weekB)}
-    </div>
-    <div class="plan-card">
-      <div class="plan-title">Time limited CBS week</div>
-      <div class="flow">
-        <span class="pill">CBS: chest + back</span><span class="arrow">→</span>
-        <span class="pill">Arms: biceps + triceps + abs + shoulders</span>
-      </div>
-      <div class="export-sub" style="margin-top:10px;margin-bottom:0">Use the switch at the top of the CBS or Arms tab. It moves the shoulder block and the logged sets follow it.</div>
-    </div>
-    <div class="plan-card">
-      <div class="plan-title">If CBS or Arms is missed</div>
-      ${recList(safety)}
+      <div class="plan-title">Weekly plan</div>
+      ${weekRows(week)}
     </div>
     <div class="plan-card">
       <div class="plan-title">From your videos</div>
