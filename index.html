@@ -609,6 +609,8 @@ function renderHistory(c){
       <div class="export-title">Export your data</div>
       <div class="export-sub">Copy all workout history to the clipboard, then paste it into Claude for a full progress analysis.</div>
       <button class="export-btn" onclick="exportData()">Copy data to clipboard</button>
+      <button class="export-btn" style="margin-top:8px" onclick="document.getElementById('import-file').click()">Import history file</button>
+      <input type="file" id="import-file" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="importFile(this)"/>
       <button class="clear-btn" onclick="clearHistory()">Clear history (keep references)</button>
     </div>
     <div style="height:16px"></div>
@@ -637,6 +639,7 @@ function renderHistory(c){
       <div class="hist-card-left">
         <span class="hist-card-date">${h.date}</span>
         <span class="tag tag-${h.day}">${dayData.label}</span>
+        ${h.estimated?'<span class="tag tag-rec">Estimated</span>':''}
         ${h.bodyweight?`<span style="font-size:11px;color:var(--text-3)">${h.bodyweight}kg</span>`:''}
       </div>
       <div class="hist-card-right">
@@ -719,6 +722,26 @@ function exportData(){
   }catch(e){
     showToast('Could not copy, try again');
   }
+}
+
+/* Adds sessions from a history file. Existing sessions are kept and duplicates skipped. */
+function importFile(input){
+  const file=input.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const list=JSON.parse(reader.result).history;
+      const key=h=>h.date+'|'+h.day;
+      const seen=new Set(state.history.map(key));
+      const fresh=list.filter(h=>h.date&&h.exercises&&!seen.has(key(h)));
+      state.history=state.history.concat(fresh).sort((a,b)=>new Date(a.date)-new Date(b.date));
+      saveState();
+      render();
+      showToast(fresh.length+' sessions imported');
+    }catch(e){ showToast('Could not read that file'); }
+  };
+  reader.readAsText(file);
 }
 
 function showToast(msg){
